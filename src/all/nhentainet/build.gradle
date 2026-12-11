@@ -1,0 +1,8 @@
+ext {
+    extName = 'NHentai (.net)'
+    extClass = '.NHentaiNet'
+    extVersionCode = 1
+    isNsfw = true
+}
+
+apply from: "$rootDir/common.gradle"
