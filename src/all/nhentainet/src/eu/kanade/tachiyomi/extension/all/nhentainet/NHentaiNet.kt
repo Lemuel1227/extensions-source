@@ -23,8 +23,7 @@ abstract class NHentaiNet : KeiSource() {
 
     private val idRegex = Regex("""\d{1,7}""")
 
-    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder =
-        addInterceptor(NHentaiNetInterceptor(baseUrl))
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = addInterceptor(NHentaiNetInterceptor(baseUrl))
 
     override suspend fun getPopularMangaList(page: Int): MangasPage = search("pages:>0", page, "popular")
 
@@ -75,8 +74,7 @@ abstract class NHentaiNet : KeiSource() {
 
     override fun getChapterUrl(chapter: SChapter): String = "$baseUrl/g/${chapter.url}/"
 
-    private suspend fun fetchGallery(id: String) =
-        client.get("$baseUrl/api/gallery/$id", Fetch.XHR.from("$baseUrl/g/$id")).parseAs<GalleryDto>()
+    private suspend fun fetchGallery(id: String) = client.get("$baseUrl/api/gallery/$id", Fetch.XHR.from("$baseUrl/g/$id")).parseAs<GalleryDto>()
 
     override fun getFilterList(data: JsonElement?): FilterList = FilterList(SortFilter())
 
