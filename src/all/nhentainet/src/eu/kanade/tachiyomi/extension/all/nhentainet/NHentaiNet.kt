@@ -16,15 +16,18 @@ import keiyoushi.utils.parseAs
 import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 
 @Source
 abstract class NHentaiNet : KeiSource() {
 
     private val idRegex = Regex("""\d{1,7}""")
 
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = addInterceptor(NHentaiNetInterceptor(baseUrl))
+
     override suspend fun getPopularMangaList(page: Int): MangasPage = search("pages:>0", page, "popular")
 
-    override suspend fun getLatestMangaList(page: Int): MangasPage = client.get("$baseUrl/api/galleries/all?page=$page", Fetch.XHR)
+    override suspend fun getLatestMangaList(page: Int): MangasPage = client.get("$baseUrl/api/galleries/all?page=$page", Fetch.XHR.from(baseUrl))
         .parseAs<SearchDto>()
         .toMangasPage(page)
 
@@ -43,7 +46,7 @@ abstract class NHentaiNet : KeiSource() {
             .addQueryParameter("page", page.toString())
             .addQueryParameter("sort", sort)
             .build()
-        return client.get(url, Fetch.XHR).parseAs<SearchDto>().toMangasPage(page)
+        return client.get(url, Fetch.XHR.from(baseUrl)).parseAs<SearchDto>().toMangasPage(page)
     }
 
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
@@ -71,7 +74,7 @@ abstract class NHentaiNet : KeiSource() {
 
     override fun getChapterUrl(chapter: SChapter): String = "$baseUrl/g/${chapter.url}/"
 
-    private suspend fun fetchGallery(id: String) = client.get("$baseUrl/api/gallery/$id", Fetch.XHR).parseAs<GalleryDto>()
+    private suspend fun fetchGallery(id: String) = client.get("$baseUrl/api/gallery/$id", Fetch.XHR.from("$baseUrl/g/$id")).parseAs<GalleryDto>()
 
     override fun getFilterList(data: JsonElement?): FilterList = FilterList(SortFilter())
 
