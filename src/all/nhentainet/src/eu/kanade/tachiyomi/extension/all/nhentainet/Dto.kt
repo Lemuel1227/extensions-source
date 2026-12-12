@@ -40,7 +40,7 @@ class GalleryDto(
         author = artist
         genre = tagNames("tag")
         description = buildString {
-            title.japanese?.let { appendLine(it) }
+            this@GalleryDto.title.japanese?.let { appendLine(it) }
             tagNames("parody")?.let { appendLine("Parodies: $it") }
             tagNames("character")?.let { appendLine("Characters: $it") }
             tagNames("language")?.let { appendLine("Languages: $it") }
