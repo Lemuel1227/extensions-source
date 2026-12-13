@@ -23,7 +23,7 @@ abstract class NHentaiNet : KeiSource() {
 
     private val idRegex = Regex("""\d{1,7}""")
 
-    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = addInterceptor(NHentaiNetInterceptor(baseUrl) { client.cookieJar })
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = addInterceptor(NHentaiNetInterceptor(baseUrl))
 
     override suspend fun getPopularMangaList(page: Int): MangasPage = search("pages:>0", page, "popular")
 
