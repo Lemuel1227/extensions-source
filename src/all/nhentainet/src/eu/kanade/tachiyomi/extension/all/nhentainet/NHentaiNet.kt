@@ -76,22 +76,19 @@ abstract class NHentaiNet : KeiSource() {
         return SMangaUpdate(gallery.toSMangaDetails(getCdnConfig()), listOf(gallery.toChapter()))
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
-        fetchGallery(chapter.url).toPages(getCdnConfig())
+    override suspend fun getPageList(chapter: SChapter): List<Page> = fetchGallery(chapter.url).toPages(getCdnConfig())
 
     override fun getMangaUrl(manga: SManga): String = "$baseUrl/g/${manga.url}/"
 
     override fun getChapterUrl(chapter: SChapter): String = "$baseUrl/g/${chapter.url}/"
 
-    private suspend fun fetchGallery(id: String) =
-        client.get("$baseUrl/api/v2/galleries/$id", Fetch.XHR.from("$baseUrl/g/$id")).parseAs<GalleryDto>()
+    private suspend fun fetchGallery(id: String) = client.get("$baseUrl/api/v2/galleries/$id", Fetch.XHR.from("$baseUrl/g/$id")).parseAs<GalleryDto>()
 
-    private suspend fun getCdnConfig(): CdnConfigDto =
-        cdnConfig ?: cdnConfigMutex.withLock {
-            cdnConfig ?: client.get("$baseUrl/api/v2/cdn", Fetch.XHR.from(baseUrl))
-                .parseAs<CdnConfigDto>()
-                .also { cdnConfig = it }
-        }
+    private suspend fun getCdnConfig(): CdnConfigDto = cdnConfig ?: cdnConfigMutex.withLock {
+        cdnConfig ?: client.get("$baseUrl/api/v2/cdn", Fetch.XHR.from(baseUrl))
+            .parseAs<CdnConfigDto>()
+            .also { cdnConfig = it }
+    }
 
     override fun getFilterList(data: JsonElement?): FilterList = FilterList(SortFilter())
 

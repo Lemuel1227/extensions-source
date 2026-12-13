@@ -13,11 +13,10 @@ class SearchDto(
     @SerialName("per_page") private val perPage: Int = 25,
     private val total: Int? = null,
 ) {
-    fun toMangasPage(page: Int, cdn: CdnConfigDto) =
-        MangasPage(
-            result.map { it.toSManga(cdn) },
-            total?.let { page * perPage < it } ?: (result.size == perPage),
-        )
+    fun toMangasPage(page: Int, cdn: CdnConfigDto) = MangasPage(
+        result.map { it.toSManga(cdn) },
+        total?.let { page * perPage < it } ?: (result.size == perPage),
+    )
 }
 
 @Serializable
