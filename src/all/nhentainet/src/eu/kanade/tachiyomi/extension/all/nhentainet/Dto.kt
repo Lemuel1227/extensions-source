@@ -7,35 +7,50 @@ import keiyoushi.source.model.SManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-private const val THUMBS_URL = "https://t.nhentai.net/galleries"
-private const val IMAGES_URL = "https://i.nhentai.net/galleries"
-
 @Serializable
 class SearchDto(
-    private val result: List<GalleryDto>,
-    @SerialName("num_pages") private val numPages: Int,
+    private val result: List<GalleryListItemDto>,
+    @SerialName("per_page") private val perPage: Int = 25,
+    private val total: Int? = null,
 ) {
-    fun toMangasPage(page: Int) = MangasPage(result.map { it.toSManga() }, page < numPages)
+    fun toMangasPage(page: Int, cdn: CdnConfigDto) = MangasPage(
+        result.map { it.toSManga(cdn) },
+        total?.let { page * perPage < it } ?: (result.size == perPage),
+    )
+}
+
+@Serializable
+class GalleryListItemDto(
+    private val id: Int,
+    @SerialName("english_title") private val englishTitle: String,
+    private val thumbnail: String,
+) {
+    fun toSManga(cdn: CdnConfigDto) = SManga(
+        url = id.toString(),
+        title = englishTitle,
+        thumbnailUrl = cdn.thumbnailUrl(thumbnail),
+        status = SManga.Status.COMPLETED,
+    )
 }
 
 @Serializable
 class GalleryDto(
     private val id: Int,
-    @SerialName("media_id") private val mediaId: String,
     private val title: TitleDto,
-    private val images: ImagesDto,
+    private val thumbnail: ImageDto,
+    private val pages: List<PageDto> = emptyList(),
     private val tags: List<TagDto>,
     @SerialName("num_pages") private val numPages: Int,
     @SerialName("upload_date") private val uploadDate: Long,
 ) {
-    fun toSManga() = SManga(
+    fun toSManga(cdn: CdnConfigDto) = SManga(
         url = id.toString(),
-        title = title.pretty ?: title.english ?: title.japanese ?: "Gallery $id",
-        thumbnailUrl = "$THUMBS_URL/$mediaId/cover.${images.cover.extension()}",
+        title = title.pretty,
+        thumbnailUrl = cdn.thumbnailUrl(thumbnail.path),
         status = SManga.Status.COMPLETED,
     )
 
-    fun toSMangaDetails() = toSManga().apply {
+    fun toSMangaDetails(cdn: CdnConfigDto) = toSManga(cdn).apply {
         artist = tagNames("artist")
         author = artist
         genre = tagNames("tag")
@@ -56,8 +71,8 @@ class GalleryDto(
         dateUpload = uploadDate * 1000L,
     )
 
-    fun toPages() = images.pages.mapIndexed { index, image ->
-        Page(index, imageUrl = "$IMAGES_URL/$mediaId/${index + 1}.${image.extension()}")
+    fun toPages(cdn: CdnConfigDto) = pages.mapIndexed { index, page ->
+        Page(index, imageUrl = cdn.imageUrl(page.path))
     }
 
     private fun tagNames(type: String) = tags.filter { it.type == type }
@@ -67,29 +82,33 @@ class GalleryDto(
 
 @Serializable
 class TitleDto(
-    val english: String? = null,
+    val english: String,
     val japanese: String? = null,
-    val pretty: String? = null,
+    val pretty: String,
 )
 
 @Serializable
-class ImagesDto(
-    val pages: List<ImageDto>,
-    val cover: ImageDto,
+class ImageDto(
+    val path: String,
 )
 
 @Serializable
-class ImageDto(private val t: String) {
-    fun extension() = when (t) {
-        "p" -> "png"
-        "g" -> "gif"
-        "w" -> "webp"
-        else -> "jpg"
-    }
-}
+class PageDto(
+    val path: String,
+)
 
 @Serializable
 class TagDto(
     val type: String,
     val name: String,
 )
+
+@Serializable
+class CdnConfigDto(
+    @SerialName("image_servers") private val imageServers: List<String>,
+    @SerialName("thumb_servers") private val thumbServers: List<String>,
+) {
+    fun imageUrl(path: String) = "${imageServers.first().trimEnd('/')}/${path.trimStart('/')}"
+
+    fun thumbnailUrl(path: String) = "${thumbServers.first().trimEnd('/')}/${path.trimStart('/')}"
+}
